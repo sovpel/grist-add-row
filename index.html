@@ -30,18 +30,30 @@
     <button id="save-btn" type="button">Save</button>
     <button id="cancel-btn" type="button">Cancel</button>
   </div>
-  <div id="main-view"><div id="widget-header">
-    <h2 id="widget-title">Default Title</h2>
-    <button id="open-config" type="button" title="Open configuration" aria-label="Open configuration">⚙</button>
+  <div id="main-view">
+    <div id="widget-header">
+      <h2 id="widget-title">Default Title</h2>
+      <button id="open-config" type="button" title="Open configuration" aria-label="Open configuration">⚙</button>
+    </div>
+    <p>Use the gear icon or double click at the top-right corner of the widget to change this title.</p>
   </div>
-  <p>Use the gear button or <b>Open configuration</b> in the widget menu to change this title.</p>
   <script>
     const configPanel = document.getElementById('config-panel');
     const titleInput = document.getElementById('title-input');
     const widgetTitle = document.getElementById('widget-title');
-    const openConfig = document.getElementById('open-config');
+    const saveButton = document.getElementById('save-btn');
+
+    let savedOptions = {};
+
+    function applyOptions(options) {
+      savedOptions = options && typeof options === 'object' ? {...options} : {};
+      const savedTitle = savedOptions.customTitle || 'Default Title';
+      widgetTitle.textContent = savedTitle;
+      titleInput.value = savedTitle;
+    }
 
     function showConfig() {
+      titleInput.value = savedOptions.customTitle || 'Default Title';
       configPanel.style.display = 'block';
       titleInput.focus();
     }
@@ -52,26 +64,38 @@
     });
 
     grist.onOptions(function (options) {
-      const savedTitle = options && options.customTitle || 'Default Title';
-      widgetTitle.textContent = savedTitle;
-      titleInput.value = savedTitle;
+      applyOptions(options);
     });
 
-    openConfig.addEventListener('dblclick', showConfig);
+    document.getElementById('open-config').addEventListener('click', showConfig);
 
     document.body.addEventListener('dblclick', function (event) {
       const rect = document.body.getBoundingClientRect();
-      if (event.clientX >= rect.right - 72 && event.clientY <= rect.top + 72) showConfig();
+      if (event.clientX >= rect.right - 72 && event.clientY <= rect.top + 72) {
+        showConfig();
+      }
     });
 
-    document.getElementById('save-btn').addEventListener('click', async function () {
-      await grist.setOptions({customTitle: titleInput.value.trim() || 'Default Title'});
-      configPanel.style.display = 'none';
+    saveButton.addEventListener('click', async function () {
+      const nextTitle = titleInput.value.trim() || 'Default Title';
+      saveButton.disabled = true;
+      try {
+        // Preserve all existing widget options instead of replacing them.
+        await grist.setOptions({...savedOptions, customTitle: nextTitle});
+        applyOptions({...savedOptions, customTitle: nextTitle});
+        configPanel.style.display = 'none';
+      } catch (error) {
+        console.error(error);
+        window.alert('Could not save the widget settings. Please try again.');
+      } finally {
+        saveButton.disabled = false;
+      }
     });
 
     document.getElementById('cancel-btn').addEventListener('click', function () {
+      applyOptions(savedOptions);
       configPanel.style.display = 'none';
-    });    
+    });
   </script>
 </body>
 </html>
