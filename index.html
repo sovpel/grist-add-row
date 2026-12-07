@@ -3,46 +3,65 @@
 <head>
   <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
   <style>
-    :root { color-scheme: light dark; }
-    body { font-family: system-ui, sans-serif; padding: 16px; margin: 0; }
-    #config-panel { display: none; border: 1px solid #ccc; padding: 16px; background: #f9f9f9; margin-bottom: 16px; }
-    label { display: block; margin-bottom: 12px; }
-    input { display: block; margin-top: 6px; padding: 6px; width: 100%; max-width: 320px; box-sizing: border-box; }
-    button { margin-right: 8px; padding: 6px 12px; }
+    :root { color-scheme: light dark; --bg:#fff; --panel:#f7f7f7; --text:#262633; --muted:#929299; --border:#d9d9d9; --input-bg:#fff; --primary:#16b378; --primary-hover:#009058; --primary-text:#fff; }
+    @media (prefers-color-scheme: dark) { :root { --bg:#32323f; --panel:#3b3b49; --text:#efefef; --muted:#a4a4b1; --border:#60606d; --input-bg:#262633; } }
+    * { box-sizing: border-box; }
+    body { margin:0; padding:16px; font:13px system-ui,sans-serif; color:var(--text); background:var(--bg); }
+    h2,h3 { margin:0 0 12px; } p { color:var(--muted); line-height:1.45; }
+    #config-panel { display:none; max-width:440px; padding:16px; border:1px solid var(--border); border-radius:8px; background:var(--panel); margin-bottom:16px; }
+    #config-hint { margin:0 0 16px; padding:8px 10px; border:1px solid var(--border); border-radius:4px; color:var(--muted); }
+    label { display:block; margin-bottom:16px; color:var(--text); font-weight:600; }
+    input { display:block; width:100%; margin-top:6px; padding:8px 10px; border:1px solid var(--border); border-radius:4px; background:var(--input-bg); color:var(--text); font:inherit; }
+    input:focus { outline:2px solid color-mix(in srgb,var(--primary) 35%,transparent); border-color:var(--primary); }
+    button { min-height:32px; margin-right:8px; padding:0 14px; border:1px solid var(--border); border-radius:4px; background:transparent; color:var(--text); font:inherit; cursor:pointer; }
+    #save-btn { border-color:var(--primary); background:var(--primary); color:var(--primary-text); }
+    #save-btn:hover { background:var(--primary-hover); }
+    #cancel-btn:hover { background:rgba(127,127,127,.15); }
+    #widget-header { position:relative; min-height:28px; padding-right:36px; }
+    #open-config { position:absolute; top:0; right:0; width:28px; height:28px; padding:0; margin:0; border-color:transparent; color:var(--muted); font-size:17px; line-height:26px; }
+    #open-config:hover { border-color:var(--border); background:rgba(127,127,127,.15); color:var(--text); }
+    #open-config:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
   </style>
 </head>
 <body>
   <div id="config-panel">
     <h3>Widget Settings</h3>
-    <label>Custom title
-      <input type="text" id="title-input" placeholder="Enter a title...">
-    </label>
+    <label>Custom title<input type="text" id="title-input" placeholder="Enter a title..."></label>
     <button id="save-btn" type="button">Save</button>
     <button id="cancel-btn" type="button">Cancel</button>
   </div>
-  <div id="main-view">
+  <div id="main-view"><div id="widget-header">
     <h2 id="widget-title">Default Title</h2>
-    <p>Use <b>Open configuration</b> in the widget menu to change this title.</p>
+    <button id="open-config" type="button" title="Open configuration" aria-label="Open configuration">⚙</button>
   </div>
-
+  <p>Use the gear button or <b>Open configuration</b> in the widget menu to change this title.</p>
   <script>
     const configPanel = document.getElementById('config-panel');
     const titleInput = document.getElementById('title-input');
     const widgetTitle = document.getElementById('widget-title');
+    const openConfig = document.getElementById('open-config');
 
-    // The configuration callback is registered in ready().
+    function showConfig() {
+      configPanel.style.display = 'block';
+      titleInput.focus();
+    }
+
     grist.ready({
       requiredAccess: 'read table',
-      onEditOptions: function () {
-        configPanel.style.display = 'block';
-        titleInput.focus();
-      }
+      onEditOptions: showConfig
     });
 
     grist.onOptions(function (options) {
       const savedTitle = options && options.customTitle || 'Default Title';
       widgetTitle.textContent = savedTitle;
       titleInput.value = savedTitle;
+    });
+
+    openConfig.addEventListener('dblclick', showConfig);
+
+    document.body.addEventListener('dblclick', function (event) {
+      const rect = document.body.getBoundingClientRect();
+      if (event.clientX >= rect.right - 72 && event.clientY <= rect.top + 72) showConfig();
     });
 
     document.getElementById('save-btn').addEventListener('click', async function () {
@@ -52,7 +71,7 @@
 
     document.getElementById('cancel-btn').addEventListener('click', function () {
       configPanel.style.display = 'none';
-    });
+    });    
   </script>
 </body>
 </html>
