@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, sans-serif; padding: 16px; margin: 0; }
+    #config-panel { display: none; border: 1px solid #ccc; padding: 16px; background: #f9f9f9; margin-bottom: 16px; }
+    label { display: block; margin-bottom: 12px; }
+    input { display: block; margin-top: 6px; padding: 6px; width: 100%; max-width: 320px; box-sizing: border-box; }
+    button { margin-right: 8px; padding: 6px 12px; }
+  </style>
+</head>
+<body>
+  <div id="config-panel">
+    <h3>Widget Settings</h3>
+    <label>Custom title
+      <input type="text" id="title-input" placeholder="Enter a title...">
+    </label>
+    <button id="save-btn" type="button">Save</button>
+    <button id="cancel-btn" type="button">Cancel</button>
+  </div>
+  <div id="main-view">
+    <h2 id="widget-title">Default Title</h2>
+    <p>Use <b>Open configuration</b> in the widget menu to change this title.</p>
+  </div>
+
+  <script>
+    const configPanel = document.getElementById('config-panel');
+    const titleInput = document.getElementById('title-input');
+    const widgetTitle = document.getElementById('widget-title');
+
+    // The configuration callback is registered in ready().
+    grist.ready({
+      requiredAccess: 'read table',
+      onEditOptions: function () {
+        configPanel.style.display = 'block';
+        titleInput.focus();
+      }
+    });
+
+    grist.onOptions(function (options) {
+      const savedTitle = options && options.customTitle || 'Default Title';
+      widgetTitle.textContent = savedTitle;
+      titleInput.value = savedTitle;
+    });
+
+    document.getElementById('save-btn').addEventListener('click', async function () {
+      await grist.setOptions({customTitle: titleInput.value.trim() || 'Default Title'});
+      configPanel.style.display = 'none';
+    });
+
+    document.getElementById('cancel-btn').addEventListener('click', function () {
+      configPanel.style.display = 'none';
+    });
+  </script>
+</body>
+</html>
